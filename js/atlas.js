@@ -6,10 +6,12 @@
   const chartCache = {};
 
   function getEcharts(domId) {
+    if (!window.echarts) return null;
     const dom = document.getElementById(domId);
     if (!dom) return null;
     let ch = chartCache[domId];
     if (!ch || ch.isDisposed()) {
+      dom.innerHTML = '';
       ch = echarts.init(dom);
       chartCache[domId] = ch;
     }
@@ -139,7 +141,13 @@
       renderSec02();
     }));
 
+    if (!window.echarts || !window.CHINA_GEOJSON) {
+      document.getElementById('prov-map').innerHTML = '<div class="boot-loading" style="padding:60px 12px;text-align:center">地图组件加载中…其余章节数据已就绪，可直接向下查看</div>';
+      return;
+    }
+    echarts.registerMap('china', window.CHINA_GEOJSON);
     const ch = getEcharts('prov-map');
+    if (!ch) return;
     const data = list.map(r => ({
       name: r.p.name,
       value: r.ratio === null ? null : Number(r.ratio.toFixed(2)),

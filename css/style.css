@@ -412,3 +412,4 @@ select.native-sel { padding: 7px 12px; border: 1px solid var(--line-strong); bor
   .list-row { font-size: 12px; padding: 6px; }
   .treemap-box svg { touch-action: pan-y; }
 }
+.boot-loading { padding: 36px 16px; text-align: center; color: #5b7a96; font-size: 13px; }

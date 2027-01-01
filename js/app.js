@@ -1,7 +1,35 @@
-/* 主程序：Tab 切换、全局融资成本联动、页脚说明 */
+/* 主程序：Tab 切换、全局融资成本联动、页脚说明、图表库按需/闲时加载 */
 (function () {
   const { DATA, State } = window.APP;
   let atlasRendered = false;
+
+  const libPromises = {};
+  function loadScriptOnce(src, testFn) {
+    if (testFn && testFn()) return Promise.resolve(true);
+    if (libPromises[src]) return libPromises[src];
+    libPromises[src] = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve(testFn ? !!testFn() : true);
+      s.onerror = () => {
+        delete libPromises[src];
+        resolve(false);
+      };
+      document.head.appendChild(s);
+    });
+    return libPromises[src];
+  }
+
+  function ensureECharts() {
+    return loadScriptOnce('vendor/echarts.min.js', () => !!window.echarts);
+  }
+  function ensureGeo() {
+    return ensureECharts().then(ok => ok ? loadScriptOnce('data/china_geo.js', () => !!window.CHINA_GEOJSON) : false);
+  }
+  function fireResize() {
+    window.dispatchEvent(new Event('resize'));
+  }
 
   function brandAndFooter() {
     const nP = DATA.provinces.length, nC = DATA.cities.length;
@@ -13,7 +41,7 @@
       <div>1. 经济、财政、政府债、发债城投有息债务、人口来自《华西宏观固收：2021–2025 年省、市、区县经济财政债务数据库》（更新 2026-05-06）。华西库共收录 <b>${nP} 个省级、${nC} 个地级市</b>（非全国全部地级行政区；4 个直辖市仅有省级条目）。</div>
       <div>2. 土地出让收入与金融机构贷款余额补充自 DM 城投区域经济数据接口（万元换算为亿元）。凡涉及土地或贷款的指标，分子有息债务均为华西口径、分母/增量为 DM 口径，悬浮窗与图注已注明；部分地市 2025 年人民币贷款余额缺失时回退使用本外币贷款余额并标 <span class="star">*</span>。</div>
       <div>3. 估算利息支出 = 有息债务 × 加权融资成本假设（默认 4.00%，与原信堡图测算结果交叉验证一致），可在右上角滑块调节（2%–6%），全部派生指标与四象限实时联动。</div>
-      <div>4. 四象限图中的「高 / 低」均以当年样本中位数（P50）划分，是相对比较而非绝对信用风险阈值。本站仅作研究方法与可视化演示，不构成投资建议。双击 index.html 即可完全离线运行。</div>`;
+      <div>4. 四象限图中的「高 / 低」均以当年样本中位数（P50）划分，是相对比较而非绝对信用风险阈值。本站仅作研究方法与可视化演示，不构成投资建议。</div>`;
   }
 
   function switchTab(tab) {
@@ -24,26 +52,48 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
 
     if (tab === 'atlas') {
+      const libsReady = !!(window.echarts && window.CHINA_GEOJSON);
       if (!atlasRendered) {
-        if (window.echarts && window.CHINA_GEOJSON) {
-          echarts.registerMap('china', window.CHINA_GEOJSON);
-        }
         window.Atlas.init();
         atlasRendered = true;
       } else {
         window.Atlas.renderAll();
       }
+      if (!libsReady) {
+        ensureGeo().then(() => {
+          if (State.mainTab === 'atlas') { window.Atlas.renderAll(); setTimeout(fireResize, 60); }
+        });
+      }
+    } else if (tab === 'pivot') {
+      const hasEc = !!window.echarts;
+      window.MainTable.refresh();
+      if (!hasEc) {
+        ensureECharts().then(ok => {
+          if (ok && State.mainTab === 'pivot') { window.MainTable.refresh(); setTimeout(fireResize, 60); }
+        });
+      }
     } else {
       window.MainTable.refresh();
     }
-    // 触发 ECharts resize（隐藏容器初次切出时需要重新测量宽度）
-    setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    setTimeout(fireResize, 60);
   }
 
   function init() {
     brandAndFooter();
-    if (window.echarts && window.CHINA_GEOJSON) echarts.registerMap('china', window.CHINA_GEOJSON);
     window.MainTable.init();
+    window.__bootDone = true;
+    const bst = document.getElementById('boot-status');
+    if (bst) bst.style.display = 'none';
+
+    // 首屏数据渲染完成后，闲时后台依次预载 ECharts 和地图 GeoJSON（不抢首屏带宽）
+    setTimeout(() => {
+      ensureECharts()
+        .then(() => loadScriptOnce('data/china_geo.js', () => !!window.CHINA_GEOJSON))
+        .then(() => {
+          if (State.mainTab === 'pivot') { window.MainTable.refresh(); setTimeout(fireResize, 60); }
+          else if (State.mainTab === 'atlas' && atlasRendered) { window.Atlas.renderAll(); setTimeout(fireResize, 60); }
+        });
+    }, 1200);
 
     document.querySelectorAll('.main-tab').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));

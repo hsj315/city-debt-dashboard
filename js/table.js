@@ -181,6 +181,10 @@
     pivotCharts.forEach(ch => { try { ch.dispose(); } catch (e) {} });
     pivotCharts = [];
     if (!cities.length) { box.innerHTML = `<div class="card" style="padding:40px">该地区无下辖地级市条目。</div>`; return; }
+    if (!window.echarts) {
+      box.innerHTML = `<div class="card" style="padding:30px 16px;text-align:center;color:#5b6f80;font-size:13px;line-height:1.8">图表组件加载中（首次加载约需几秒），完成后自动显示…<br>上方筛选条件可先选好。</div>`;
+      return;
+    }
 
     const mInd = CFG.IND_MAP[State.pivotMetric];
     const debts = cities.map(c => APP.valOf(c.id, y, 'ctzDebt')).filter(v => v !== null);

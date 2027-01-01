@@ -35,6 +35,10 @@
   </header>
 
   <div class="container">
+    <div id="boot-status" style="display:none;margin:10px 0;padding:12px 14px;border-radius:8px;background:#fff6e8;border:1px solid #f2cf8b;color:#7a5200;font-size:13px;line-height:1.6">
+      <div id="boot-status-text">数据仍在加载中…</div>
+      <button id="boot-retry-btn" type="button" onclick="location.reload()" style="margin-top:8px;padding:6px 14px;border:1px solid #d9a53a;background:#fff;color:#7a5200;border-radius:6px;font-weight:700">点击重新加载</button>
+    </div>
     <!-- 数据总表 -->
     <section id="view-table" class="view active">
       <div class="card filter-bar">
@@ -69,7 +73,7 @@
           <div class="side-head"><h3>指标筛选</h3><span class="en">INDICATORS</span></div>
           <div class="side-count">已选 <b id="ind-sel-count">16</b>/39 项</div>
           <button id="ind-mobile-toggle" type="button"></button>
-          <div id="ind-groups"></div>
+          <div id="ind-groups"><div class="boot-loading">指标加载中…</div></div>
           <div class="side-foot">
             <button class="link-btn" id="ind-reset">↺ 重置为经济财政</button>
             <button class="link-btn" id="ind-clear">清空</button>
@@ -87,7 +91,7 @@
                 
               </div>
             </div>
-            <div class="table-scroll" id="main-table-scroll"></div>
+            <div class="table-scroll" id="main-table-scroll"><div class="boot-loading">正在加载看板数据（约 150KB），请稍候…</div></div>
           </div>
         </div>
       </div>
@@ -128,8 +132,30 @@
   <div class="quad-tooltip" id="quad-tooltip"></div>
 
   <!-- 本地离线资源（普通 script，双击 file:// 可用，无需起服务） -->
-  <script src="vendor/echarts.min.js"></script>
-  <script src="data/china_geo.js"></script>
+  <script>
+  (function () {
+    var failed = [];
+    window.addEventListener('error', function (ev) {
+      var t = ev && ev.target;
+      if (t && t.tagName === 'SCRIPT' && t.src) {
+        failed.push(t.src);
+        show(true);
+      }
+    }, true);
+    function show(err) {
+      if (window.__bootDone) return;
+      var box = document.getElementById('boot-status');
+      var txt = document.getElementById('boot-status-text');
+      if (!box || !txt) return;
+      box.style.display = 'block';
+      txt.innerHTML = (err || failed.length)
+        ? '<b>数据文件加载失败或超时</b>（多为当前网络访问 GitHub 较慢或微信内置浏览器限制）。建议：<b>复制链接到 Safari / Chrome 系统浏览器打开</b>，或点击下按钮重试。'
+        : '数据文件正在下载中（当前网络较慢）…如果长时间未出来，建议改用系统浏览器（Safari / Chrome）直接打开链接。';
+    }
+    setTimeout(function () { if (!window.__bootDone) show(false); }, 3500);
+    setInterval(function () { if (window.__bootDone) { var b = document.getElementById('boot-status'); if (b) b.style.display = 'none'; } }, 800);
+  })();
+  </script>
   <script src="data/dashboard_data.js"></script>
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>
