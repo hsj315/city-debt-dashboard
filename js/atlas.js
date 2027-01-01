@@ -14,6 +14,7 @@
       chartCache[domId] = ch;
     }
     ch.clear();
+    ch.resize();
     return ch;
   }
 
@@ -112,7 +113,7 @@
             <span style="font-weight:600">债务 / 两项收入（%）</span>
             <div style="flex:1">
               <div class="colorbar-grad" style="width:100%"></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:#7a8895;margin-top:3px">
+              <div class="bar-ticks" style="display:flex;justify-content:space-between;font-size:11px;color:#7a8895;margin-top:3px">
                 <span>0</span><span>${fmt(maxCap * 0.2, 0)}</span><span>${fmt(maxCap * 0.4, 0)}</span><span>${fmt(maxCap * 0.6, 0)}</span><span>${fmt(maxCap * 0.8, 0)}</span><span>${fmt(maxCap, 0)}+</span>
               </div>
             </div>
@@ -211,7 +212,8 @@
       const sumDebt = children.reduce((s, x) => s + x.value, 0);
       groups.push({ provShort: p.short, provFull: p.name, color: base, sum: sumDebt, cityCount: cities.length, children });
     });
-    window.TreemapSVG.render(document.getElementById(domId), { groups, mode, height: mode === 'dist' ? 780 : 800, sid: domId });
+    const tmH = window.innerWidth <= 768 ? 540 : (mode === 'dist' ? 780 : 800);
+    window.TreemapSVG.render(document.getElementById(domId), { groups, mode, height: tmH, sid: domId });
   }
 
   function renderSec03() {
@@ -270,7 +272,7 @@
 
     document.querySelector('[data-body="sec-05"]').innerHTML = `
       <div class="atlas-subnote">人均指标提供了另一种标准化视角，衡量区域债务与人口规模的相对关系。单位：万元/人。注：2025 年华西库普遍尚未填列常住人口，人均值以 <b>*</b> 标注表示采用最近可得人口（一般为 2024 年常住人口）。<b>当前年份：${y} 年</b></div>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:18px;align-items:start">
+      <div class="sec05-grid">
         <div class="percap-wrap sticky-wrap" style="max-height:850px">
           <table class="heat-table" style="min-width:1020px">
             <thead><tr>
@@ -317,7 +319,7 @@
 
     document.querySelector('[data-body="sec-06"]').innerHTML = `
       <div class="atlas-subnote">增速的意义在于提示债务变化的方向和速度：高增速需要追问债务投向与新增财力。红粉代表正增长、绿色代表负增长、蓝色代表较大幅度收缩。因华西库始于 2021 年，<b>近三年 CAGR 仅在 ${y >= 2024 ? '当前年份（' + y + '年）可算' : '2024 年及以后可算（当前 ' + y + ' 年缺 t−3 基期）'}</b>，左表另设固定 2021 基期的复合增速列作参考。<b>当前年份：${y} 年</b></div>
-      <div style="display:grid;grid-template-columns:minmax(460px,0.85fr) minmax(0,1.35fr);gap:18px;align-items:start" class="cagr-grid">
+      <div class="cagr-grid">
         <div class="sticky-wrap" style="max-height:860px">
           <table class="heat-table">
             <thead><tr><th>序号</th><th class="l">省份</th><th>${y}年同比</th><th>近三年CAGR</th><th>较2021年<br>复合CAGR</th></tr></thead>
@@ -497,7 +499,7 @@
             <button class="mini-outline s07-hl" data-h="zhejiang" style="${State.atlasHighlightMode07 === 'zhejiang' ? 'background:#e3f2fd' : ''}">红=浙江（同原图）</button>
             <button class="mini-outline s07-hl" data-h="doubleHigh" style="${State.atlasHighlightMode07 === 'doubleHigh' ? 'background:#e3f2fd' : ''}">红=双高地区</button>
           </div>
-          <div class="quad-svg-box" id="quad-07-svg"></div>
+          <div class="quad-swipe-hint">← 左右滑动查看完整四象限图；下方名单可直接看数值 →</div><div class="quad-svg-box" id="quad-07-svg"></div>
         </div>
         <div class="quad-right">
           <div class="legend-card" id="quad-07-legend"></div>
@@ -517,7 +519,7 @@
     document.querySelector('[data-body="sec-08"]').innerHTML = `
       <div class="atlas-subnote">地市层面同时存在「高债务×高付息」与「高债务×相对低付息」。部分城市估算利息支出已达土地出让收入的数倍；极端高值常见于土地出让收入基数很小或当年成交较少的地区，应结合往年表现复核。<b>当前年份：${yLabel()}</b>，样本为华西库有土地收入覆盖的地级市。</div>
       <div class="quad-layout">
-        <div class="quad-svg-box" id="quad-08-svg"></div>
+        <div class="quad-swipe-hint">← 左右滑动查看完整四象限图；下方名单可直接看数值 →</div><div class="quad-svg-box" id="quad-08-svg"></div>
         <div class="quad-right">
           <div class="legend-card" id="quad-08-legend"></div>
           <div class="list-card" id="quad-08-list" style="max-height:760px"></div>
@@ -537,7 +539,7 @@
         </div>
       </div>
       <div class="quad-layout">
-        <div class="quad-svg-box" id="quad-09-svg"></div>
+        <div class="quad-swipe-hint">← 左右滑动查看完整四象限图；下方名单可直接看数值 →</div><div class="quad-svg-box" id="quad-09-svg"></div>
         <div class="quad-right">
           <div class="legend-card" id="quad-09-legend"></div>
           <div class="list-card" id="quad-09-list" style="max-height:760px"></div>

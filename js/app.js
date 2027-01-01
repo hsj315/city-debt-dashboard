@@ -69,6 +69,25 @@
       applyCost(4);
     });
 
+    // 手机端指标筛选折叠按钮（桌面端 CSS 隐藏该按钮）
+    const side = document.getElementById('ind-sidebar');
+    const mBtn = document.getElementById('ind-mobile-toggle');
+    if (side && mBtn) {
+      const syncLabel = () => {
+        const open = side.classList.contains('mobile-open');
+        const n = State.mainIndicators.length;
+        mBtn.textContent = open ? `收起指标筛选 ▲（已选 ${n}/39）` : `展开指标筛选（已选 ${n}/39）▼`;
+      };
+      mBtn.addEventListener('click', () => {
+        side.classList.toggle('mobile-open');
+        syncLabel();
+      });
+      document.getElementById('ind-groups').addEventListener('click', () => setTimeout(syncLabel, 0));
+      const cntEl = document.getElementById('ind-sel-count');
+      if (cntEl && typeof MutationObserver !== 'undefined') new MutationObserver(syncLabel).observe(cntEl, { childList: true, characterData: true, subtree: true });
+      syncLabel();
+    }
+
     // 支持 URL 参数直达指定视图/年份/章节（如 index.html?tab=atlas&y=2025&sec=sec-07 或 #pivot）
     const qs = new URLSearchParams(location.search);
     const tabQ = qs.get('tab') || (location.hash === '#pivot' || location.hash === '#atlas' ? location.hash.slice(1) : null);

@@ -92,8 +92,9 @@
     let curFocus = container._focusProv || null; // 当前下钻省名（fullName）
 
     function draw() {
-      const W = Math.max(600, container.clientWidth || 980);
+      const W = Math.max(300, container.clientWidth || 980);
       const H = opts.height || 780;
+      container.style.height = H + 'px';
       container.innerHTML = '';
       const tip = document.createElement('div');
       tip.className = 'quad-tooltip';
