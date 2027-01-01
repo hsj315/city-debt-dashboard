@@ -10,7 +10,11 @@
     const dom = document.getElementById(domId);
     if (!dom) return null;
     let ch = chartCache[domId];
-    if (!ch || ch.isDisposed()) {
+    if (ch && (ch.isDisposed() || ch.getDom() !== dom || !ch.getDom().isConnected)) {
+      try { ch.dispose(); } catch (e) {}
+      ch = null;
+    }
+    if (!ch) {
       dom.innerHTML = '';
       ch = echarts.init(dom);
       chartCache[domId] = ch;
